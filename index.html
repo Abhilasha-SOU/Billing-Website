@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restaurant Billing System</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <h1 class="logo"><i class="fas fa-utensils"></i> Restaurant Billing</h1>
+            <nav class="nav">
+                <button class="btn btn-primary" id="manageMenuBtn">
+                    <i class="fas fa-bars"></i> Manage Menu
+                </button>
+                <button class="btn btn-secondary" id="salesReportBtn">
+                    <i class="fas fa-chart-line"></i> Sales Report
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="container">
+            <div class="content-wrapper">
+                <!-- Menu Section -->
+                <section class="menu-section">
+                    <h2 class="section-title">Menu</h2>
+                    <div class="menu-grid" id="menuGrid">
+                        <!-- Menu items will be dynamically loaded here -->
+                    </div>
+                </section>
+
+                <!-- Cart Section -->
+                <aside class="cart-section">
+                    <div class="cart-header">
+                        <h2><i class="fas fa-shopping-cart"></i> Cart</h2>
+                        <button class="btn btn-clear" id="clearCartBtn">
+                            <i class="fas fa-trash"></i> Clear
+                        </button>
+                    </div>
+                    <div class="cart-items" id="cartItems">
+                        <p class="empty-cart">Cart is empty</p>
+                    </div>
+                    <div class="cart-footer">
+                        <div class="bill-summary">
+                            <div class="summary-row total">
+                                <span>Total:</span>
+                                <span id="total">₹0</span>
+                            </div>
+                        </div>
+                        <div class="cart-actions">
+                            <button class="btn btn-primary btn-pay" id="payNowBtn">
+                                <i class="fas fa-qrcode"></i> Pay Now
+                            </button>
+                            <button class="btn btn-invoice" id="generateInvoiceBtn">
+                                <i class="fas fa-file-invoice"></i> Generate Invoice
+                            </button>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </main>
+
+    <!-- Menu Management Modal -->
+    <div class="modal" id="menuModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">Add Menu Item</h2>
+                <button class="close-btn" id="closeModalBtn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="menuForm">
+                    <input type="hidden" id="itemId">
+                    <div class="form-group">
+                        <label for="itemName">Item Name:</label>
+                        <input type="text" id="itemName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="itemPrice">Price (₹):</label>
+                        <input type="number" id="itemPrice" min="0" step="0.01" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="itemImage">Image URL:</label>
+                        <input type="text" id="itemImage" placeholder="Enter image URL or path">
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">Save</button>
+                        <button type="button" class="btn btn-secondary" id="cancelBtn">Cancel</button>
+                    </div>
+                </form>
+                <div class="menu-list" id="menuList">
+                    <!-- Existing menu items will be listed here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- QR Code Modal -->
+    <div class="modal" id="qrModal">
+        <div class="modal-content modal-small">
+            <div class="modal-header">
+                <h2>Payment QR Code</h2>
+                <button class="close-btn" id="closeQrModalBtn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="qr-container">
+                    <canvas id="qrcode"></canvas>
+                </div>
+                <div class="bill-details" id="billDetails">
+                    <!-- Bill details will be shown here -->
+                </div>
+                <div class="modal-actions">
+                    <button class="btn btn-primary" id="completePaymentBtn">Complete Payment</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sales Report Modal -->
+    <div class="modal" id="salesReportModal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h2>Monthly Sales Report</h2>
+                <button class="close-btn" id="closeSalesModalBtn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="report-controls">
+                    <button class="btn btn-secondary active" id="tableViewBtn">Table View</button>
+                    <button class="btn btn-secondary" id="chartViewBtn">Chart View</button>
+                </div>
+                <div class="report-content">
+                    <div id="tableReportView">
+                        <table class="sales-table" id="salesTable">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Order ID</th>
+                                    <th>Items</th>
+                                    <th>Total (₹)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="salesTableBody">
+                                <!-- Sales data will be populated here -->
+                            </tbody>
+                            <tfoot>
+                                <tr class="total-row">
+                                    <td colspan="3">Total Sales:</td>
+                                    <td id="totalSales">₹0</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                    <div id="chartReportView" style="display: none;">
+                        <canvas id="salesChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Print Bill Template -->
+    <div id="printBill" style="display: none;">
+        <div class="print-bill">
+            <header class="bill-header">
+                <div class="bill-logo">
+                    <h1><i class="fas fa-utensils"></i> Restaurant Billing</h1>
+                    <p class="invoice-label">INVOICE</p>
+                </div>
+            </header>
+            <div class="bill-info-section">
+                <div class="bill-info-left">
+                    <p><strong>Invoice Date:</strong> <span id="printDate"></span></p>
+                    <p><strong>Invoice Number:</strong> <span id="printOrderId"></span></p>
+                </div>
+                <div class="bill-info-right">
+                    <p><strong>Bill To:</strong></p>
+                    <p>Customer</p>
+                </div>
+            </div>
+            <table class="bill-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Item Name</th>
+                        <th>Quantity</th>
+                        <th>Unit Price</th>
+                        <th>Amount</th>
+                    </tr>
+                </thead>
+                <tbody id="printBillItems">
+                    <!-- Bill items -->
+                </tbody>
+                <tfoot>
+                    <tr class="total">
+                        <td colspan="4" style="text-align: right;"><strong>Total Amount:</strong></td>
+                        <td id="printTotal"><strong>₹0</strong></td>
+                    </tr>
+                </tfoot>
+            </table>
+            <div class="bill-notes">
+                <p><strong>Payment Terms:</strong> Payment received via QR Code/UPI</p>
+                <p><strong>Thank you for your business!</strong></p>
+            </div>
+            <footer class="bill-footer">
+                <p>This is a computer-generated invoice. No signature required.</p>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Invoice Preview Modal -->
+    <div class="modal" id="invoiceModal">
+        <div class="modal-content modal-invoice">
+            <div class="modal-header">
+                <h2><i class="fas fa-file-invoice"></i> Invoice</h2>
+                <div>
+                    <button class="btn btn-primary" id="downloadInvoiceBtn">
+                        <i class="fas fa-download"></i> Download
+                    </button>
+                    <button class="btn btn-print" id="printInvoiceBtn">
+                        <i class="fas fa-print"></i> Print
+                    </button>
+                    <button class="close-btn" id="closeInvoiceModalBtn">&times;</button>
+                </div>
+            </div>
+            <div class="modal-body invoice-preview">
+                <div id="invoiceContent">
+                    <!-- Invoice content will be generated here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
+
